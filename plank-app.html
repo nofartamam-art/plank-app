@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>אתגר הפלאנק 60 יום</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;600;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0d0d0f;
+      --card:     #16161a;
+      --gold:     #f0c040;
+      --text:     #e0e0e0;
+      --text-dim: #9a9a9a;
+      --success:  #4caf50;
+      --radius:   16px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Heebo', sans-serif;
+      direction: rtl;
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      background: var(--card);
+      border-bottom: 1px solid #222;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 14px 8px;
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-family: 'Heebo', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: color 0.2s, border-color 0.2s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+    /* Panels */
+    .tab-panel { display: none; flex: 1; padding: 20px 16px; animation: fadeIn 0.2s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    /* Cards */
+    .card { background: var(--card); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+
+    /* Stats row */
+    .stats-row { display: flex; gap: 12px; margin-bottom: 16px; }
+    .stat-box { flex: 1; background: var(--card); border-radius: var(--radius); padding: 14px 12px; text-align: center; }
+    .stat-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .stat-value { font-family: 'Space Mono', monospace; font-size: 22px; font-weight: 700; color: var(--gold); }
+
+    /* Day card */
+    .day-name { font-size: 20px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .day-desc { font-size: 14px; color: var(--text-dim); line-height: 1.5; margin-bottom: 12px; }
+    .day-target { font-family: 'Space Mono', monospace; font-size: 13px; color: var(--text-dim); }
+    .day-target span { color: var(--gold); font-weight: 700; }
+
+    /* Timer */
+    .timer-wrap { display: flex; flex-direction: column; align-items: center; padding: 20px 0; }
+    .timer-svg { width: 220px; height: 220px; }
+    .timer-bg   { fill: none; stroke: #1e1e24; stroke-width: 12; }
+    .timer-ring { fill: none; stroke: var(--gold); stroke-width: 12; stroke-linecap: round; }
+    .timer-text { font-family: 'Space Mono', monospace; fill: var(--text); dominant-baseline: middle; text-anchor: middle; }
+    .timer-seconds { font-size: 52px; font-weight: 700; }
+    .timer-label { font-size: 13px; fill: var(--text-dim); }
+
+    /* Buttons */
+    button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+    .btn-primary {
+      width: 100%; padding: 16px;
+      background: var(--gold); color: #0d0d0f;
+      border: none; border-radius: var(--radius);
+      font-family: 'Heebo', sans-serif; font-size: 18px; font-weight: 700;
+      cursor: pointer; transition: opacity 0.15s; margin-bottom: 10px; display: block;
+    }
+    .btn-primary:active { opacity: 0.8; }
+
+    .btn-secondary {
+      width: 100%; padding: 13px;
+      background: transparent; color: var(--text-dim);
+      border: 1px solid #333; border-radius: var(--radius);
+      font-family: 'Heebo', sans-serif; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: color 0.15s, border-color 0.15s; margin-bottom: 10px;
+    }
+    .btn-secondary:active { color: var(--text); border-color: #555; }
+
+    .btn-danger {
+      width: 100%; padding: 12px;
+      background: transparent; color: #e55; border: 1px solid #e55;
+      border-radius: var(--radius);
+      font-family: 'Heebo', sans-serif; font-size: 14px; font-weight: 600;
+      cursor: pointer; margin-top: 24px;
+    }
+    .btn-primary:focus-visible,
+    .btn-secondary:focus-visible,
+    .btn-danger:focus-visible,
+    .tab-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    /* Progress grid */
+    .progress-grid {
+      display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; margin-bottom: 20px;
+    }
+    .grid-day {
+      aspect-ratio: 1; border-radius: 6px; background: #1e1e24;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; color: var(--text-dim);
+      font-family: 'Space Mono', monospace; border: 2px solid transparent;
+    }
+    .grid-day.done    { background: var(--gold); color: #0d0d0f; font-weight: 700; font-size: 12px; }
+    .grid-day.current { border-color: var(--gold); color: var(--gold); }
+
+    /* Milestones */
+    .milestones-title { font-size: 14px; font-weight: 600; color: var(--text-dim); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .milestone { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #1e1e24; }
+    .milestone-dot { width: 12px; height: 12px; border-radius: 50%; background: #333; flex-shrink: 0; }
+    .milestone.reached .milestone-dot { background: var(--success); }
+    .milestone-label { font-size: 14px; color: var(--text-dim); }
+    .milestone.reached .milestone-label { color: var(--text); }
+
+    /* Music tab */
+    .music-desc { font-size: 14px; color: var(--text-dim); line-height: 1.6; margin-bottom: 16px; }
+
+    /* Completion overlay */
+    #completion-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.88); z-index: 100;
+      flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 32px;
+    }
+    #completion-overlay.show { display: flex; }
+    .completion-emoji { font-size: 64px; margin-bottom: 16px; }
+    .completion-msg { font-size: 22px; font-weight: 700; color: var(--gold); margin-bottom: 24px; line-height: 1.4; }
+
+    /* Confetti */
+    .confetti-piece {
+      position: fixed; width: 8px; height: 8px; border-radius: 2px;
+      animation: confettiFall linear forwards; pointer-events: none; z-index: 200;
+    }
+    @keyframes confettiFall {
+      0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="workout">אימון</button>
+    <button class="tab-btn" data-tab="progress">התקדמות</button>
+    <button class="tab-btn" data-tab="music">מוזיקה</button>
+  </nav>
+
+  <!-- WORKOUT TAB -->
+  <div id="tab-workout" class="tab-panel active">
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-label">יום</div><div class="stat-value" id="stat-day">1</div></div>
+      <div class="stat-box"><div class="stat-label">רצף</div><div class="stat-value" id="stat-streak">0</div></div>
+      <div class="stat-box"><div class="stat-label">שיא</div><div class="stat-value" id="stat-pb">—</div></div>
+    </div>
+
+    <div class="card">
+      <div class="day-name" id="day-name">טוען...</div>
+      <div class="day-desc" id="day-desc"></div>
+      <div class="day-target">יעד: <span id="day-target">—</span></div>
+    </div>
+
+    <div class="timer-wrap">
+      <svg class="timer-svg" viewBox="0 0 240 240">
+        <circle class="timer-bg" cx="120" cy="120" r="108"/>
+        <!-- circumference = 2 * π * 108 ≈ 678.58 -->
+        <circle class="timer-ring" id="timer-ring"
+          cx="120" cy="120" r="108"
+          stroke-dasharray="678.58" stroke-dashoffset="0"
+          transform="rotate(-90 120 120)"/>
+        <text class="timer-text timer-seconds" id="timer-display" x="120" y="115">—</text>
+        <text class="timer-text timer-label" x="120" y="150">שניות</text>
+      </svg>
+    </div>
+
+    <button class="btn-primary" id="btn-start">התחילי פלאנק</button>
+    <button class="btn-secondary" id="btn-pause" style="display:none">השהי</button>
+    <button class="btn-secondary" id="btn-skip">דלגי ליום הבא</button>
+  </div>
+
+  <!-- PROGRESS TAB -->
+  <div id="tab-progress" class="tab-panel">
+    <div class="card">
+      <div class="progress-grid" id="progress-grid"></div>
+    </div>
+    <div class="card">
+      <div class="milestones-title">אבני דרך</div>
+      <div id="milestones-list"></div>
+    </div>
+    <button class="btn-danger" id="btn-reset">אפסי הכל</button>
+  </div>
+
+  <!-- MUSIC TAB -->
+  <div id="tab-music" class="tab-panel">
+    <div class="card">
+      <div class="day-name">מוזיקה לאימון</div>
+      <p class="music-desc">
+        לחצי על הכפתור כדי לפתוח את המוזיקה ביוטיוב בטאב חדש.<br>
+        הפעילי את הסרטון, חזרי לכאן, והתחילי פלאנק.
+      </p>
+      <button class="btn-primary" onclick="window.open('https://youtu.be/ze3_lA-ecS0?si=RJhQuyMfRUwatiA7','_blank','noopener')">פתחי מוזיקה ביוטיוב ▶</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Completion overlay -->
+<div id="completion-overlay">
+  <div class="completion-emoji">🏆</div>
+  <div class="completion-msg" id="completion-msg">כל הכבוד!</div>
+  <button class="btn-primary" id="btn-next-day" style="max-width:280px">ליום הבא →</button>
+</div>
+
+<script>
+  // ── PLAN DATA ────────────────────────────────────────────
+  const PLAN = [
+    // Phase 1: Days 1–15 (20s → 45s)
+    { day:1,  s:20,  name:"הצעד הראשון",        desc:"כל מסע מתחיל בצעד אחד. 20 שניות — את יכולה!" },
+    { day:2,  s:22,  name:"מתחממות",             desc:"הגוף שלך מתחיל להתעורר. החזיקי חזק!" },
+    { day:3,  s:24,  name:"מתחזקות",             desc:"שלושה ימים ברצף — הרגל מתהווה" },
+    { day:4,  s:26,  name:"בונות בסיס",           desc:"כל שנייה מחזקת את הבסיס שלך" },
+    { day:5,  s:28,  name:"חמישה ימים",           desc:"כמעט שבוע שלם! את מדהימה" },
+    { day:6,  s:30,  name:"חצי דקה!",             desc:"30 שניות — מיילסטון ראשון!" },
+    { day:7,  s:32,  name:"שבוע שלם",             desc:"שבוע מלא! הגוף שלך כבר שונה" },
+    { day:8,  s:34,  name:"כוח הרגל",             desc:"שמונה ימים — זה כבר הרגיל שלך" },
+    { day:9,  s:36,  name:"ממשיכות",              desc:"עוצמה שקטה, עמוקה, בטוחה" },
+    { day:10, s:38,  name:"עשרה ימים!",           desc:"עשרה ימים ברצף — לא כולם מגיעים לכאן" },
+    { day:11, s:40,  name:"מתמידות",              desc:"המוח אומר 'עוד מעט' — הגוף יודע יותר" },
+    { day:12, s:41,  name:"בדרך לארבעים",         desc:"אמצע הדרך לשיא השלב הזה" },
+    { day:13, s:43,  name:"שורפות שרירים",         desc:"תרגישי את הצריבה — זו צמיחה" },
+    { day:14, s:44,  name:"כמעט שם",              desc:"יום לפני 45 שניות — מחר שיא!" },
+    { day:15, s:45,  name:"45 שניות!",            desc:"שלב ראשון הושלם! 45 ימים עוד לפניך" },
+    // Phase 2: Days 16–26 (48s → 75s)
+    { day:16, s:48,  name:"שלב חדש",              desc:"ברוכה הבאה לרמה 2 — שלוש שניות נוספות!" },
+    { day:17, s:51,  name:"עולות",                desc:"51 שניות — יותר חזקה מאתמול" },
+    { day:18, s:54,  name:"דקה ממש קרובה",        desc:"54 שניות — ריח של דקה באוויר" },
+    { day:19, s:57,  name:"ממשיכות לעלות",         desc:"כל יום מעלה אותך קצת יותר" },
+    { day:20, s:60,  name:"יום עשרים — דקה!",     desc:"שליש מהתוכנית ודקה שלמה!" },
+    { day:21, s:63,  name:"מעבר לדקה",            desc:"63 שניות — כבר מעל הדקה!" },
+    { day:22, s:66,  name:"בתוך הדקה",            desc:"בנית דקה שלמה — ועוד" },
+    { day:23, s:69,  name:"מתחזקות שוב",          desc:"הגוף שלך כבר מכיר את המשחק" },
+    { day:24, s:72,  name:"כוח אמיתי",            desc:"72 שניות של עוצמה" },
+    { day:25, s:75,  name:"75 שניות!",            desc:"75 שניות — רבע מהשיא הסופי!" },
+    // Day 26 is a deliberate consolidation day — same target as day 25 before phase 3 begins
+    { day:26, s:75,  name:"שלב 2 הושלם",          desc:"רמה 2 הושלמה. מוכנה לרמה 3?" },
+    // Phase 3: Days 27–38 (79s → 120s)
+    { day:27, s:79,  name:"רמה 3 פתוחה",          desc:"דרך חדשה, קשה יותר, מתגמלת יותר" },
+    { day:28, s:83,  name:"עמוק בתוך",            desc:"83 שניות של מחויבות" },
+    { day:29, s:87,  name:"מכפילות",              desc:"כבר פי 4 מהיום הראשון!" },
+    { day:30, s:90,  name:"יום שלושים!",          desc:"חצי התוכנית — מה שיא!" },
+    { day:31, s:95,  name:"מחוץ לנוחות",          desc:"כאן מתחיל השינוי האמיתי" },
+    { day:32, s:99,  name:"כמעט 100 שניות",       desc:"99 שניות — רגע לפני מאה!" },
+    { day:33, s:103, name:"מאה שניות!",           desc:"שלוש ספרות — רגע עצום!" },
+    { day:34, s:107, name:"חותמות",               desc:"107 שניות של גאווה" },
+    { day:35, s:111, name:"כמעט דקה וחצי",        desc:"111 שניות — כמה רחוק הגעת!" },
+    { day:36, s:115, name:"שבוע אחרון בשלב",      desc:"115 שניות — שלושה ימים לשתי דקות" },
+    { day:37, s:118, name:"כמעט שתי דקות",        desc:"118 שניות — יומיים לסיום השלב" },
+    { day:38, s:120, name:"120 שניות!",           desc:"שתי דקות מלאות! שלב 3 הושלם" },
+    // Phase 4: Days 39–50 (125s → 180s)
+    { day:39, s:125, name:"שלב 4 מתחיל",          desc:"דרך ישרה לשלוש דקות" },
+    { day:40, s:130, name:"גבהים חדשים",          desc:"130 שניות — מעלה ומעלה" },
+    { day:41, s:135, name:"מתקדמות",              desc:"2 דקות ו-15 שניות!" },
+    { day:42, s:140, name:"חוצות גבולות",          desc:"140 שניות — הגבול הישן כבר לא קיים" },
+    { day:43, s:145, name:"מבנה מחדש",            desc:"הגוף שלך בונה עצמו מחדש" },
+    { day:44, s:150, name:"150 שניות!",           desc:"דקה וחצי — ציון דרך!" },
+    { day:45, s:155, name:"כמחצית הדרך",          desc:"155 שניות — דרך ארוכה מאחורינו" },
+    { day:46, s:160, name:"שבועיים נוספים",        desc:"160 שניות — כמה נהדר" },
+    { day:47, s:165, name:"מוכנות לשלוש",          desc:"165 שניות — שלוש דקות מתקרבות" },
+    { day:48, s:170, name:"מדהימות",              desc:"170 שניות של עוצמה טהורה" },
+    { day:49, s:175, name:"כמעט שלוש דקות",        desc:"175 שניות — רגע לפני ציון הדרך" },
+    { day:50, s:180, name:"180 שניות!",           desc:"שלוש דקות מלאות! שלב 4 הושלם" },
+    // Phase 5: Days 51–60 (185s → 300s)
+    { day:51, s:185, name:"המסלול האחרון",         desc:"10 ימים לחמש דקות. את כבר שם" },
+    { day:52, s:198, name:"3 דקות ויותר",          desc:"198 שניות — הסוף כבר נראה" },
+    { day:53, s:212, name:"עוד מעט",              desc:"212 שניות — שלוש וחצי דקות!" },
+    { day:54, s:226, name:"גאווה",                desc:"226 שניות — כמה רחוק הגעת מ-20 שניות!" },
+    { day:55, s:240, name:"4 דקות!",              desc:"240 שניות — 4 דקות מלאות!" },
+    { day:56, s:254, name:"ספירה לאחור",           desc:"254 שניות — 3 ימים לסיום" },
+    { day:57, s:267, name:"כמעט שם",              desc:"267 שניות — עוד שלושה ימים" },
+    { day:58, s:280, name:"יומיים לסיום",          desc:"280 שניות — עוד שניים!" },
+    { day:59, s:293, name:"יום לפני הסיום",        desc:"293 שניות — 7 שניות מהשיא" },
+    { day:60, s:300, name:"5 דקות — הושלם!",      desc:"300 שניות! עשית את זה! 60 ימים של עוצמה!" },
+  ];
+
+  const MILESTONES = [30, 60, 90, 120, 150, 180, 240, 300];
+
+  const MESSAGES = [
+    "כל הכבוד! את מדהימה!",
+    "יום נוסף שכבשת!",
+    "הגוף שלך מודה לך",
+    "חזקה מאי פעם!",
+    "עוד צעד אחד לשיא!",
+    "את בלתי ניתנת לעצירה!",
+  ];
+
+  // ── STATE ────────────────────────────────────────────────
+  const STATE_KEY = 'plank_state';
+  const TAB_KEY   = 'plank_tab';
+
+  function defaultState() {
+    return { currentDay: 1, completedDays: [], streak: 0, personalBest: 0 };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STATE_KEY);
+      if (!raw) return defaultState();
+      const parsed = Object.assign(defaultState(), JSON.parse(raw));
+      if (!Array.isArray(parsed.completedDays)) parsed.completedDays = [];
+      if (typeof parsed.currentDay !== 'number' || parsed.currentDay < 1) parsed.currentDay = 1;
+      if (parsed.currentDay > 60) parsed.currentDay = 60;
+      return parsed;
+    } catch { return defaultState(); }
+  }
+
+  function saveState() {
+    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+  }
+
+  let state = loadState();
+
+  // ── HELPERS ──────────────────────────────────────────────
+  function formatSeconds(s) {
+    s = Math.max(0, Math.floor(s));
+    if (s < 60) return s + 'ש׳';
+    const m = Math.floor(s / 60), r = s % 60;
+    return r === 0 ? m + ':00 דק׳' : m + ':' + String(r).padStart(2, '0') + ' דק׳';
+  }
+
+  const RING_CIRCUMFERENCE = 678.58; // 2 * π * 108
+
+  function updateRing(remaining, total) {
+    const circ = RING_CIRCUMFERENCE;
+    const offset = total > 0 ? circ * (1 - remaining / total) : 0;
+    document.getElementById('timer-ring').setAttribute('stroke-dashoffset', offset.toFixed(2));
+  }
+
+  // ── TAB NAVIGATION ───────────────────────────────────────
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.tab === tabId));
+    document.querySelectorAll('.tab-panel').forEach(p =>
+      p.classList.toggle('active', p.id === 'tab-' + tabId));
+    if (tabId === 'progress') renderProgress();
+    if (tabId === 'workout') renderTrainingTab();
+    localStorage.setItem(TAB_KEY, tabId);
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn =>
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+  // ── TRAINING TAB ─────────────────────────────────────────
+  function renderTrainingTab() {
+    const d = PLAN[state.currentDay - 1];
+    document.getElementById('stat-day').textContent    = state.currentDay;
+    document.getElementById('stat-streak').textContent = state.streak;
+    document.getElementById('stat-pb').textContent     = state.personalBest > 0
+      ? formatSeconds(state.personalBest) : '—';
+    document.getElementById('day-name').textContent    = d.name;
+    document.getElementById('day-desc').textContent    = d.desc;
+    document.getElementById('day-target').textContent  = formatSeconds(d.s);
+    if (!timerState.running && !timerState.paused) {
+      document.getElementById('timer-display').textContent = d.s;
+      updateRing(d.s, d.s);
+    }
+  }
+
+  // ── TIMER ────────────────────────────────────────────────
+  const timerState = {
+    running: false, paused: false,
+    startTime: 0, pauseOffset: 0, pausedAt: 0,
+    total: 0, raf: null,
+  };
+
+  function startTimer() {
+    cancelAnimationFrame(timerState.raf);
+    const d = PLAN[state.currentDay - 1];
+    timerState.total       = d.s;
+    timerState.pauseOffset = 0;
+    timerState.startTime   = Date.now();
+    timerState.running     = true;
+    timerState.paused      = false;
+    document.getElementById('btn-start').style.display = 'none';
+    document.getElementById('btn-pause').style.display = '';
+    document.getElementById('btn-pause').textContent   = 'השהי';
+    document.getElementById('btn-skip').style.display  = 'none';
+    tickTimer();
+  }
+
+  function tickTimer() {
+    if (!timerState.running || timerState.paused) return;
+    const elapsed   = (Date.now() - timerState.startTime - timerState.pauseOffset) / 1000;
+    const remaining = Math.max(0, timerState.total - elapsed);
+    document.getElementById('timer-display').textContent = Math.ceil(remaining);
+    updateRing(remaining, timerState.total);
+    if (remaining <= 0) { onTimerComplete(); return; }
+    timerState.raf = requestAnimationFrame(tickTimer);
+  }
+
+  function pauseTimer() {
+    if (!timerState.running) return;
+    if (!timerState.paused) {
+      cancelAnimationFrame(timerState.raf);
+      timerState.paused   = true;
+      timerState.pausedAt = Date.now();
+      document.getElementById('btn-pause').textContent = 'המשיכי';
+    } else {
+      timerState.pauseOffset += Date.now() - timerState.pausedAt;
+      timerState.paused = false;
+      document.getElementById('btn-pause').textContent = 'השהי';
+      tickTimer();
+    }
+  }
+
+  function resetTimerUI() {
+    cancelAnimationFrame(timerState.raf);
+    timerState.running = false;
+    timerState.paused  = false;
+    document.getElementById('btn-start').style.display = '';
+    document.getElementById('btn-pause').style.display = 'none';
+    document.getElementById('btn-skip').style.display  = '';
+  }
+
+  // ── COMPLETION ───────────────────────────────────────────
+  function onTimerComplete() {
+    if (!timerState.running) return;
+    timerState.running = false;
+    resetTimerUI();
+
+    const d = PLAN[state.currentDay - 1];
+
+    if (!state.completedDays.includes(state.currentDay))
+      state.completedDays.push(state.currentDay);
+
+    // streak: count consecutive completed days ending at currentDay
+    let streak = 0;
+    for (let i = state.currentDay; i >= 1; i--) {
+      if (state.completedDays.includes(i)) streak++;
+      else break;
+    }
+    state.streak = streak;
+
+    if (d.s > state.personalBest) state.personalBest = d.s;
+    saveState();
+
+    renderTrainingTab();
+
+    const msg = MESSAGES[Math.floor(Math.random() * MESSAGES.length)];
+    document.getElementById('completion-msg').textContent = msg;
+
+    document.getElementById('btn-next-day').textContent =
+      state.currentDay === 60 ? '🎉 הושלמו 60 ימים!' : 'ליום הבא →';
+
+    document.getElementById('completion-overlay').classList.add('show');
+    launchConfetti();
+  }
+
+  function launchConfetti() {
+    const colors = ['#f0c040', '#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#ff9f43'];
+    for (let i = 0; i < 50; i++) {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.style.left              = Math.random() * 100 + 'vw';
+      el.style.top               = '-10px';
+      el.style.background        = colors[Math.floor(Math.random() * colors.length)];
+      el.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+      el.style.animationDelay    = (Math.random() * 0.5) + 's';
+      document.body.appendChild(el);
+      el.addEventListener('animationend', () => el.remove());
+    }
+  }
+
+  document.getElementById('btn-next-day').addEventListener('click', () => {
+    document.getElementById('completion-overlay').classList.remove('show');
+    // day 60: state already saved by onTimerComplete; no advance needed
+    if (state.currentDay < 60) { state.currentDay++; saveState(); }
+    renderTrainingTab();
+  });
+
+  document.getElementById('btn-start').addEventListener('click', startTimer);
+  document.getElementById('btn-pause').addEventListener('click', pauseTimer);
+
+  document.getElementById('btn-skip').addEventListener('click', () => {
+    resetTimerUI();
+    if (state.currentDay < 60) { state.currentDay++; saveState(); }
+    renderTrainingTab();
+  });
+
+  // ── PROGRESS TAB ─────────────────────────────────────────
+  function renderProgress() {
+    // 60-day grid
+    const grid = document.getElementById('progress-grid');
+    grid.innerHTML = '';
+    for (let d = 1; d <= 60; d++) {
+      const cell = document.createElement('div');
+      cell.className = 'grid-day';
+      if (state.completedDays.includes(d)) {
+        cell.classList.add('done');
+        cell.textContent = '✓';
+      } else if (d === state.currentDay) {
+        cell.classList.add('current');
+        cell.textContent = d;
+      } else {
+        cell.textContent = d;
+      }
+      grid.appendChild(cell);
+    }
+
+    // Milestones
+    const list = document.getElementById('milestones-list');
+    list.innerHTML = '';
+    MILESTONES.forEach(secs => {
+      const reached = state.personalBest >= secs;
+      const item    = document.createElement('div');
+      item.className = 'milestone' + (reached ? ' reached' : '');
+      item.innerHTML = `
+        <div class="milestone-dot"></div>
+        <div class="milestone-label">${formatSeconds(secs)}</div>
+      `;
+      list.appendChild(item);
+    });
+  }
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    if (confirm('לאפס את כל ההתקדמות? הפעולה לא ניתנת לביטול.')) {
+      resetTimerUI();
+      state = defaultState();
+      saveState();
+      localStorage.removeItem(TAB_KEY);
+      renderTrainingTab();
+      switchTab('workout');
+    }
+  });
+
+  renderTrainingTab();
+  const savedTab = localStorage.getItem(TAB_KEY);
+  if (['workout', 'progress', 'music'].includes(savedTab)) switchTab(savedTab);
+</script>
+</body>
+</html>
